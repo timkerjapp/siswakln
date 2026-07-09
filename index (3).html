@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pendataan Siswa Kebekerjaan Luar Negeri</title>
+<style>
+:root{
+  --bg:#f4f6f9; --card:#fff; --ink:#1a2332; --mut:#6b7785;
+  --line:#dde3ea; --pri:#1F4E78; --pri-l:#e8f0f7;
+  --ok:#0a7c42; --warn:#b45309; --bad:#b91c1c;
+  --r:8px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font:15px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+     background:var(--bg);color:var(--ink);padding:16px}
+.wrap{max-width:1180px;margin:0 auto}
+
+header{background:var(--pri);color:#fff;padding:20px 24px;border-radius:var(--r) var(--r) 0 0}
+header h1{font-size:19px;font-weight:600}
+header p{font-size:13px;opacity:.82;margin-top:3px}
+
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);
+      padding:24px;margin-bottom:16px}
+.card.flush{border-radius:0 0 var(--r) var(--r);border-top:0}
+
+label{display:block;font-size:13px;font-weight:600;margin-bottom:6px}
+select,input[type=text]{width:100%;padding:9px 11px;border:1px solid var(--line);
+  border-radius:6px;font:inherit;font-size:14px;background:#fff}
+select:focus,input:focus{outline:2px solid var(--pri);outline-offset:-1px;border-color:var(--pri)}
+
+button{padding:10px 18px;border:0;border-radius:6px;font:inherit;font-weight:600;
+  font-size:14px;cursor:pointer;background:var(--pri);color:#fff}
+button:hover:not(:disabled){filter:brightness(1.12)}
+button:disabled{opacity:.45;cursor:not-allowed}
+button.ghost{background:#fff;color:var(--pri);border:1px solid var(--pri)}
+button.sm{padding:5px 11px;font-size:12.5px}
+button.danger{background:var(--bad)}
+
+.info{background:var(--pri-l);border-left:3px solid var(--pri);
+  padding:14px 16px;border-radius:0 6px 6px 0;margin-bottom:18px}
+.info b{display:block;font-size:16px;margin-bottom:2px}
+.info span{font-size:13px;color:var(--mut)}
+
+.bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;
+     padding:12px 0;border-bottom:1px solid var(--line);margin-bottom:14px}
+.bar .grow{flex:1}
+.pill{font-size:12px;padding:3px 10px;border-radius:99px;font-weight:600}
+.pill.ok{background:#dcfce7;color:var(--ok)}
+.pill.no{background:#fef3c7;color:var(--warn)}
+
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+th{background:#f8fafc;text-align:left;padding:10px 8px;font-size:12px;
+   font-weight:600;color:var(--mut);border-bottom:2px solid var(--line);
+   text-transform:uppercase;letter-spacing:.03em;position:sticky;top:0;z-index:2}
+td{padding:8px;border-bottom:1px solid #eef1f5;vertical-align:middle}
+tr.batal td{opacity:.42}
+tr.batal .nm{text-decoration:line-through}
+tr.baru{background:#fffbeb}
+tr:hover td{background:#fafbfc}
+tr.batal:hover td{background:transparent}
+
+.nm{font-weight:500}
+.nisn{font-family:ui-monospace,Menlo,monospace;font-size:12.5px;color:var(--mut)}
+td input[type=text]{padding:6px 9px;font-size:13px}
+td select{padding:6px 8px;font-size:13px}
+.hide{display:none!important}
+
+.scroll{max-height:64vh;overflow:auto;border:1px solid var(--line);border-radius:6px}
+
+.foot{position:sticky;bottom:0;background:#fff;border-top:1px solid var(--line);
+  padding:14px 0 4px;margin-top:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.foot .grow{flex:1;font-size:13px;color:var(--mut)}
+
+.msg{padding:12px 16px;border-radius:6px;margin-bottom:14px;font-size:14px}
+.msg.ok{background:#dcfce7;color:#14532d}
+.msg.err{background:#fee2e2;color:#7f1d1d}
+
+.spin{width:34px;height:34px;border:3px solid var(--line);border-top-color:var(--pri);
+  border-radius:50%;animation:sp .7s linear infinite;margin:36px auto}
+@keyframes sp{to{transform:rotate(360deg)}}
+.mut{color:var(--mut);font-size:13px}
+
+@media(max-width:820px){
+  body{padding:8px}
+  .card{padding:16px}
+  table{font-size:12.5px}
+  th,td{padding:6px 5px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <h1>Pendataan Siswa Kebekerjaan Luar Negeri</h1>
+  <p>Direktorat SMK &middot; Kemendikdasmen</p>
+</header>
+
+<!-- LANGKAH 1: PILIH SEKOLAH -->
+<div class="card flush" id="step1">
+  <div id="loadSmk"><div class="spin"></div></div>
+  <div id="formSmk" class="hide">
+    <label for="selSmk">Pilih Sekolah</label>
+    <select id="selSmk"><option value="">— Pilih SMK —</option></select>
+    <p class="mut" style="margin:8px 0 16px">
+      Cari nama sekolah Anda pada daftar di atas.
+    </p>
+    <button id="btnMasuk" disabled>Lanjutkan</button>
+  </div>
+</div>
+
+<!-- LANGKAH 2: ISI DATA -->
+<div class="card hide" id="step2">
+  <div id="msg"></div>
+
+  <div class="info">
+    <b id="iNama">—</b>
+    <span id="iLok">—</span>
+  </div>
+
+  <div class="bar">
+    <span class="pill" id="iStatus">—</span>
+    <span class="mut" id="iHitung">—</span>
+    <span class="grow"></span>
+    <button class="ghost sm" id="btnTambah">+ Tambah Siswa</button>
+    <button class="ghost sm" id="btnGanti">Ganti Sekolah</button>
+  </div>
+
+  <div class="scroll">
+    <table>
+      <thead>
+        <tr>
+          <th style="width:38px">No</th>
+          <th>Nama Siswa</th>
+          <th style="width:112px">NISN</th>
+          <th style="width:140px">Status</th>
+          <th style="width:190px">Konsentrasi Keahlian</th>
+          <th style="width:150px">Negara Tujuan</th>
+          <th style="width:44px"></th>
+        </tr>
+      </thead>
+      <tbody id="tbody"></tbody>
+    </table>
+  </div>
+
+  <datalist id="dlKon"></datalist>
+  <datalist id="dlNeg"></datalist>
+
+  <div class="foot">
+    <span class="grow" id="hint">Isi Konsentrasi Keahlian dan Negara Tujuan untuk setiap siswa.</span>
+    <button id="btnSimpan">Simpan Data</button>
+  </div>
+</div>
+
+</div>
+
+<script>
+/* ====== KONFIGURASI ====== */
+const API = 'GANTI_DENGAN_URL_WEB_APP_ANDA';
+
+/* ====== STATE ====== */
+let daftarSmk = [], npsn = '', siswa = [], baru = [];
+
+/* ====== UTIL ====== */
+const $ = id => document.getElementById(id);
+const esc = s => String(s??'').replace(/[&<>"']/g, c =>
+  ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+async function api(action, payload = {}) {
+  const r = await fetch(API, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify({ action, ...payload })
+  });
+  const j = await r.json();
+  if (!j.ok) throw new Error(j.error);
+  return j.data;
+}
+
+function pesan(teks, tipe = 'ok') {
+  $('msg').innerHTML = `<div class="msg ${tipe}">${esc(teks)}</div>`;
+  if (tipe === 'ok') setTimeout(() => $('msg').innerHTML = '', 5000);
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+/* ====== LANGKAH 1 ====== */
+(async function init() {
+  try {
+    daftarSmk = await api('getSekolah');
+    daftarSmk.sort((a,b) =>
+      (a.prov+a.kab+a.nama).localeCompare(b.prov+b.kab+b.nama));
+
+    const sel = $('selSmk');
+    let prov = null, og = null;
+    daftarSmk.forEach(s => {
+      if (s.prov !== prov) {
+        prov = s.prov;
+        og = document.createElement('optgroup');
+        og.label = prov;
+        sel.appendChild(og);
+      }
+      const o = document.createElement('option');
+      o.value = s.npsn;
+      o.textContent = `${s.nama} — ${s.kab}` + (s.status === 'SUDAH' ? '  ✓' : '');
+      og.appendChild(o);
+    });
+
+    $('loadSmk').classList.add('hide');
+    $('formSmk').classList.remove('hide');
+  } catch (e) {
+    $('loadSmk').innerHTML =
+      `<div class="msg err">Gagal memuat daftar sekolah: ${esc(e.message)}</div>`;
+  }
+})();
+
+$('selSmk').onchange = e => $('btnMasuk').disabled = !e.target.value;
+
+$('btnMasuk').onclick = async () => {
+  npsn = $('selSmk').value;
+  $('btnMasuk').disabled = true;
+  $('btnMasuk').textContent = 'Memuat…';
+  try {
+    const d = await api('getSiswa', { npsn });
+    siswa = d.siswa;
+    baru  = d.siswaBaru;
+
+    $('iNama').textContent = d.smk.nama;
+    $('iLok').textContent  = `${d.smk.kab}, ${d.smk.prov} · NPSN ${d.smk.npsn}`;
+
+    const p = $('iStatus');
+    if (d.smk.status === 'SUDAH') {
+      p.className = 'pill ok';
+      p.textContent = 'Sudah dikonfirmasi';
+      pesan(`Data sudah pernah disimpan pada ${d.smk.timestamp}. Anda dapat memperbaruinya.`);
+    } else {
+      p.className = 'pill no';
+      p.textContent = 'Belum dikonfirmasi';
+    }
+
+    render();
+    $('step1').classList.add('hide');
+    $('step2').classList.remove('hide');
+  } catch (e) {
+    alert('Gagal: ' + e.message);
+  } finally {
+    $('btnMasuk').disabled = false;
+    $('btnMasuk').textContent = 'Lanjutkan';
+  }
+};
+
+$('btnGanti').onclick = () => {
+  if (!confirm('Kembali ke pilihan sekolah? Perubahan yang belum disimpan akan hilang.')) return;
+  $('step2').classList.add('hide');
+  $('step1').classList.remove('hide');
+  $('msg').innerHTML = '';
+};
+
+/* ====== RENDER ====== */
+function render() {
+  const tb = $('tbody');
+  tb.innerHTML = '';
+  let no = 0;
+
+  siswa.forEach((s, i) => {
+    const batal = s.status === 'Batal Ikut';
+    if (!batal) no++;
+
+    const tr = document.createElement('tr');
+    if (batal) tr.className = 'batal';
+    tr.innerHTML = `
+      <td>${batal ? '—' : no}</td>
+      <td>
+        <div class="nm">${esc(s.nama)}</div>
+        <input type="text" class="koreksi ${s.status==='Nama Salah'?'':'hide'}"
+               placeholder="Tulis nama yang benar"
+               value="${esc(s.namaKoreksi)}" style="margin-top:5px">
+      </td>
+      <td class="nisn">${esc(s.nisn)}</td>
+      <td>
+        <select class="st">
+          <option value="OK"          ${s.status==='OK'?'selected':''}>Data Benar</option>
+          <option value="Nama Salah"  ${s.status==='Nama Salah'?'selected':''}>Nama Salah</option>
+          <option value="Batal Ikut"  ${batal?'selected':''}>Batal Ikut</option>
+        </select>
+      </td>
+      <td><input type="text" class="kon" list="dlKon" placeholder="Ketik…"
+                 value="${esc(s.konsentrasi)}" ${batal?'disabled':''}></td>
+      <td><input type="text" class="neg" list="dlNeg" placeholder="Ketik…"
+                 value="${esc(s.negara)}" ${batal?'disabled':''}></td>
+      <td></td>`;
+
+    tr.querySelector('.st').onchange = e => {
+      s.status = e.target.value;
+      simpanBaris(tr, s);
+      render();
+    };
+    tr.querySelector('.koreksi').oninput = e => s.namaKoreksi = e.target.value;
+    tr.querySelector('.kon').oninput = e => { s.konsentrasi = e.target.value; isiSaran(); };
+    tr.querySelector('.neg').oninput = e => { s.negara = e.target.value; isiSaran(); };
+
+    tb.appendChild(tr);
+  });
+
+  baru.forEach((s, i) => {
+    no++;
+    const tr = document.createElement('tr');
+    tr.className = 'baru';
+    tr.innerHTML = `
+      <td>${no}</td>
+      <td><input type="text" class="bnama" placeholder="Nama lengkap siswa"
+                 value="${esc(s.nama)}"></td>
+      <td><input type="text" class="bnisn" placeholder="10 digit" maxlength="10"
+                 inputmode="numeric" value="${esc(s.nisn)}"></td>
+      <td><span class="pill no">Siswa Baru</span></td>
+      <td><input type="text" class="kon" list="dlKon" placeholder="Ketik…"
+                 value="${esc(s.konsentrasi)}"></td>
+      <td><input type="text" class="neg" list="dlNeg" placeholder="Ketik…"
+                 value="${esc(s.negara)}"></td>
+      <td><button class="sm danger" title="Hapus">×</button></td>`;
+
+    tr.querySelector('.bnama').oninput = e => s.nama = e.target.value;
+    tr.querySelector('.bnisn').oninput = e => s.nisn = e.target.value.replace(/\D/g,'');
+    tr.querySelector('.kon').oninput   = e => { s.konsentrasi = e.target.value; isiSaran(); };
+    tr.querySelector('.neg').oninput   = e => { s.negara = e.target.value; isiSaran(); };
+    tr.querySelector('button').onclick = () => {
+      if (confirm('Hapus baris siswa baru ini?')) { baru.splice(i,1); render(); }
+    };
+
+    tb.appendChild(tr);
+  });
+
+  isiSaran();
+  hitung();
+}
+
+function simpanBaris(tr, s) {
+  const k = tr.querySelector('.kon'), n = tr.querySelector('.neg');
+  if (k) s.konsentrasi = k.value;
+  if (n) s.negara = n.value;
+  const c = tr.querySelector('.koreksi');
+  if (c) s.namaKoreksi = c.value;
+}
+
+/* autocomplete dari isian sekolah ini sendiri */
+function isiSaran() {
+  const kon = new Set(), neg = new Set();
+  [...siswa, ...baru].forEach(s => {
+    if (s.konsentrasi && s.konsentrasi.trim()) kon.add(s.konsentrasi.trim());
+    if (s.negara && s.negara.trim())           neg.add(s.negara.trim());
+  });
+  $('dlKon').innerHTML = [...kon].sort()
+    .map(v => `<option value="${esc(v)}">`).join('');
+  $('dlNeg').innerHTML = [...neg].sort()
+    .map(v => `<option value="${esc(v)}">`).join('');
+}
+
+function hitung() {
+  const b = siswa.filter(s => s.status === 'Batal Ikut').length;
+  const a = siswa.length - b + baru.length;
+  $('iHitung').textContent =
+    `${a} siswa aktif` +
+    (b ? ` · ${b} batal` : '') +
+    (baru.length ? ` · ${baru.length} baru` : '');
+}
+
+/* ====== TAMBAH SISWA ====== */
+$('btnTambah').onclick = () => {
+  baru.push({ nama:'', nisn:'', konsentrasi:'', negara:'' });
+  render();
+  const rows = $('tbody').querySelectorAll('tr.baru');
+  rows[rows.length-1].querySelector('.bnama').focus();
+};
+
+/* ====== SIMPAN ====== */
+$('btnSimpan').onclick = async () => {
+  // validasi sisi klien
+  for (const s of siswa) {
+    if (s.status === 'Batal Ikut') continue;
+    if (s.status === 'Nama Salah' && !s.namaKoreksi.trim())
+      return pesan(`Nama koreksi belum diisi untuk: ${s.nama}`, 'err');
+    if (!s.konsentrasi.trim()) return pesan(`Konsentrasi Keahlian belum diisi: ${s.nama}`, 'err');
+    if (!s.negara.trim())      return pesan(`Negara Tujuan belum diisi: ${s.nama}`, 'err');
+  }
+  const dilihat = new Set();
+  for (const s of baru) {
+    if (!s.nama.trim())         return pesan('Ada siswa baru tanpa nama.', 'err');
+    if (!/^\d{10}$/.test(s.nisn)) return pesan(`NISN harus 10 digit: ${s.nama}`, 'err');
+    if (!s.konsentrasi.trim())  return pesan(`Konsentrasi belum diisi: ${s.nama}`, 'err');
+    if (!s.negara.trim())       return pesan(`Negara Tujuan belum diisi: ${s.nama}`, 'err');
+    if (dilihat.has(s.nisn))    return pesan(`NISN ganda: ${s.nisn}`, 'err');
+    dilihat.add(s.nisn);
+  }
+
+  const b = siswa.filter(s => s.status === 'Batal Ikut').length;
+  if (!confirm(`Simpan data?\n\n` +
+      `${siswa.length - b + baru.length} siswa aktif\n` +
+      `${b} batal ikut\n${baru.length} siswa baru`)) return;
+
+  const btn = $('btnSimpan');
+  btn.disabled = true; btn.textContent = 'Menyimpan…';
+
+  try {
+    const r = await api('simpanData', { npsn, siswa, siswaBaru: baru });
+    pesan(`${r.pesan} (${r.timestamp}) — ${r.aktif} siswa aktif tercatat.`);
+    const p = $('iStatus');
+    p.className = 'pill ok';
+    p.textContent = 'Sudah dikonfirmasi';
+  } catch (e) {
+    pesan('Gagal menyimpan: ' + e.message, 'err');
+  } finally {
+    btn.disabled = false; btn.textContent = 'Simpan Data';
+  }
+};
+
+window.onbeforeunload = () =>
+  $('step2').classList.contains('hide') ? null : true;
+</script>
+</body>
+</html>

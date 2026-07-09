@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Admin — Pendataan Kebekerjaan LN</title>
+<style>
+:root{
+  --bg:#f4f6f9; --card:#fff; --ink:#1a2332; --mut:#6b7785;
+  --line:#dde3ea; --pri:#1F4E78;
+  --ok:#0a7c42; --warn:#b45309; --bad:#b91c1c; --r:8px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font:15px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+     background:var(--bg);color:var(--ink);padding:16px}
+.wrap{max-width:1240px;margin:0 auto}
+
+header{background:var(--pri);color:#fff;padding:20px 24px;border-radius:var(--r) var(--r) 0 0;
+       display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
+header h1{font-size:19px;font-weight:600}
+header p{font-size:13px;opacity:.82;margin-top:3px}
+
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);
+      padding:24px;margin-bottom:16px}
+.card.flush{border-radius:0 0 var(--r) var(--r);border-top:0}
+
+label{display:block;font-size:13px;font-weight:600;margin-bottom:6px}
+input[type=password],input[type=text]{width:100%;padding:9px 11px;border:1px solid var(--line);
+  border-radius:6px;font:inherit;font-size:14px}
+input:focus{outline:2px solid var(--pri);outline-offset:-1px}
+
+button{padding:10px 18px;border:0;border-radius:6px;font:inherit;font-weight:600;
+  font-size:14px;cursor:pointer;background:var(--pri);color:#fff}
+button:hover:not(:disabled){filter:brightness(1.12)}
+button:disabled{opacity:.45;cursor:not-allowed}
+button.ghost{background:#fff;color:var(--pri);border:1px solid var(--pri)}
+button.sm{padding:6px 12px;font-size:13px}
+header button{background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.3)}
+
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(148px,1fr));
+       gap:12px;margin-bottom:20px}
+.stat{background:#f8fafc;border:1px solid var(--line);border-radius:6px;padding:14px 16px}
+.stat .n{font-size:26px;font-weight:700;line-height:1.15}
+.stat .l{font-size:12px;color:var(--mut);margin-top:2px}
+.stat.ok .n{color:var(--ok)} .stat.no .n{color:var(--warn)} .stat.bad .n{color:var(--bad)}
+
+.prog{height:8px;background:var(--line);border-radius:99px;overflow:hidden;margin-bottom:20px}
+.prog i{display:block;height:100%;background:var(--ok);transition:width .5s}
+
+.bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+.bar .grow{flex:1}
+.bar input{max-width:280px}
+
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+th{background:#f8fafc;text-align:left;padding:10px 8px;font-size:12px;font-weight:600;
+   color:var(--mut);border-bottom:2px solid var(--line);text-transform:uppercase;
+   letter-spacing:.03em;position:sticky;top:0;z-index:2;cursor:pointer;user-select:none}
+th:hover{color:var(--pri)}
+td{padding:9px 8px;border-bottom:1px solid #eef1f5}
+tr:hover td{background:#fafbfc}
+td.num{text-align:right;font-variant-numeric:tabular-nums}
+
+.pill{font-size:11.5px;padding:3px 9px;border-radius:99px;font-weight:600;white-space:nowrap}
+.pill.ok{background:#dcfce7;color:var(--ok)}
+.pill.no{background:#fef3c7;color:var(--warn)}
+
+.scroll{max-height:60vh;overflow:auto;border:1px solid var(--line);border-radius:6px}
+.hide{display:none!important}
+.mut{color:var(--mut);font-size:13px}
+.ts{font-size:12px;color:var(--mut);font-variant-numeric:tabular-nums}
+
+.msg{padding:12px 16px;border-radius:6px;margin-bottom:14px;font-size:14px}
+.msg.ok{background:#dcfce7;color:#14532d}
+.msg.err{background:#fee2e2;color:#7f1d1d}
+.msg a{color:inherit;font-weight:700}
+
+.spin{width:34px;height:34px;border:3px solid var(--line);border-top-color:var(--pri);
+  border-radius:50%;animation:sp .7s linear infinite;margin:36px auto}
+@keyframes sp{to{transform:rotate(360deg)}}
+
+@media(max-width:820px){
+  body{padding:8px} .card{padding:16px}
+  table{font-size:12.5px} th,td{padding:7px 5px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <div>
+    <h1>Panel Admin</h1>
+    <p>Pendataan Siswa Kebekerjaan Luar Negeri</p>
+  </div>
+  <button class="sm hide" id="btnKeluar">Keluar</button>
+</header>
+
+<!-- LOGIN -->
+<div class="card flush" id="login">
+  <div id="msgLogin"></div>
+  <div style="max-width:340px">
+    <label for="pw">Password Admin</label>
+    <input type="password" id="pw" placeholder="XXXX-XXXX-XXXX" autocomplete="current-password">
+    <button style="margin-top:14px" id="btnLogin">Masuk</button>
+  </div>
+</div>
+
+<!-- DASHBOARD -->
+<div class="card hide" id="dash">
+  <div id="msg"></div>
+
+  <div class="stats" id="stats"></div>
+  <div class="prog"><i id="prog" style="width:0"></i></div>
+
+  <div class="bar">
+    <input type="text" id="cari" placeholder="Cari nama SMK, NPSN, provinsi…">
+    <select id="filter" style="padding:9px 11px;border:1px solid var(--line);border-radius:6px;font:inherit;font-size:14px">
+      <option value="">Semua status</option>
+      <option value="SUDAH">Sudah konfirmasi</option>
+      <option value="BELUM">Belum konfirmasi</option>
+    </select>
+    <span class="grow"></span>
+    <button class="ghost sm" id="btnMuat">Muat Ulang</button>
+    <button class="sm" id="btnUnduh">Unduh XLSX</button>
+  </div>
+
+  <div class="scroll">
+    <table>
+      <thead>
+        <tr>
+          <th data-k="i" style="width:38px">#</th>
+          <th data-k="nama">Nama SMK</th>
+          <th data-k="npsn" style="width:96px">NPSN</th>
+          <th data-k="prov" style="width:140px">Provinsi</th>
+          <th data-k="jumlah" style="width:62px">Awal</th>
+          <th data-k="batal" style="width:62px">Batal</th>
+          <th data-k="baru"  style="width:62px">Baru</th>
+          <th data-k="aktif" style="width:62px">Aktif</th>
+          <th data-k="status" style="width:132px">Status</th>
+          <th data-k="timestamp" style="width:142px">Waktu Submit</th>
+        </tr>
+      </thead>
+      <tbody id="tbody"></tbody>
+    </table>
+  </div>
+  <p class="mut" style="margin-top:10px" id="footer"></p>
+</div>
+
+</div>
+
+<script>
+/* ====== KONFIGURASI ====== */
+const API = 'GANTI_DENGAN_URL_WEB_APP_ANDA';
+
+/* ====== STATE ====== */
+let pw = '', data = [], ringkas = {}, sortK = 'nama', sortAsc = true;
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s??'').replace(/[&<>"']/g, c =>
+  ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+async function api(action, payload = {}) {
+  const r = await fetch(API, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify({ action, password: pw, ...payload })
+  });
+  const j = await r.json();
+  if (!j.ok) throw new Error(j.error);
+  return j.data;
+}
+
+function pesan(html, tipe = 'ok', ms = 6000) {
+  $('msg').innerHTML = `<div class="msg ${tipe}">${html}</div>`;
+  if (ms) setTimeout(() => $('msg').innerHTML = '', ms);
+}
+
+/* ====== LOGIN ====== */
+$('pw').onkeydown = e => { if (e.key === 'Enter') $('btnLogin').click(); };
+
+$('btnLogin').onclick = async () => {
+  pw = $('pw').value.trim();
+  if (!pw) return;
+  const b = $('btnLogin');
+  b.disabled = true; b.textContent = 'Memeriksa…';
+  try {
+    await api('adminLogin');
+    sessionStorage.setItem('adminpw', pw);
+    $('login').classList.add('hide');
+    $('dash').classList.remove('hide');
+    $('btnKeluar').classList.remove('hide');
+    await muat();
+  } catch (e) {
+    $('msgLogin').innerHTML = `<div class="msg err">${esc(e.message)}</div>`;
+    $('pw').value = ''; $('pw').focus();
+  } finally {
+    b.disabled = false; b.textContent = 'Masuk';
+  }
+};
+
+$('btnKeluar').onclick = () => {
+  sessionStorage.removeItem('adminpw');
+  location.reload();
+};
+
+/* auto-login jika sesi masih ada */
+(async function () {
+  const p = sessionStorage.getItem('adminpw');
+  if (!p) return;
+  pw = p;
+  try {
+    await api('adminLogin');
+    $('login').classList.add('hide');
+    $('dash').classList.remove('hide');
+    $('btnKeluar').classList.remove('hide');
+    await muat();
+  } catch { sessionStorage.removeItem('adminpw'); }
+})();
+
+/* ====== MUAT DATA ====== */
+async function muat() {
+  $('tbody').innerHTML = `<tr><td colspan="10"><div class="spin"></div></td></tr>`;
+  try {
+    const d = await api('adminDashboard');
+    data = d.daftar; ringkas = d.ringkas;
+    renderStat(); render();
+  } catch (e) {
+    pesan('Gagal memuat: ' + esc(e.message), 'err', 0);
+  }
+}
+$('btnMuat').onclick = muat;
+
+function renderStat() {
+  const r = ringkas;
+  const pct = r.totalSmk ? Math.round(r.sudah / r.totalSmk * 100) : 0;
+  $('stats').innerHTML = `
+    <div class="stat ok"><div class="n">${r.sudah}</div><div class="l">Sudah Konfirmasi</div></div>
+    <div class="stat no"><div class="n">${r.belum}</div><div class="l">Belum Konfirmasi</div></div>
+    <div class="stat"><div class="n">${r.totalAktif.toLocaleString('id')}</div><div class="l">Siswa Aktif</div></div>
+    <div class="stat bad"><div class="n">${r.totalBatal}</div><div class="l">Batal Ikut</div></div>
+    <div class="stat"><div class="n">${r.totalBaru}</div><div class="l">Siswa Baru</div></div>
+    <div class="stat"><div class="n">${pct}%</div><div class="l">Progres</div></div>`;
+  $('prog').style.width = pct + '%';
+}
+
+/* ====== TABEL ====== */
+document.querySelectorAll('th[data-k]').forEach(th => {
+  th.onclick = () => {
+    const k = th.dataset.k;
+    if (k === 'i') return;
+    sortAsc = sortK === k ? !sortAsc : true;
+    sortK = k;
+    render();
+  };
+});
+
+$('cari').oninput = render;
+$('filter').onchange = render;
+
+function render() {
+  const q = $('cari').value.toLowerCase().trim();
+  const f = $('filter').value;
+
+  let v = data.filter(d => {
+    if (f && d.status !== f) return false;
+    if (!q) return true;
+    return (d.nama + d.npsn + d.prov + d.kab).toLowerCase().includes(q);
+  });
+
+  v.sort((a, b) => {
+    const x = a[sortK], y = b[sortK];
+    const c = (typeof x === 'number') ? x - y : String(x).localeCompare(String(y));
+    return sortAsc ? c : -c;
+  });
+
+  $('tbody').innerHTML = v.length ? v.map((d, i) => `
+    <tr>
+      <td class="mut">${i + 1}</td>
+      <td><b>${esc(d.nama)}</b><br><span class="mut">${esc(d.kab)}</span></td>
+      <td class="mut">${esc(d.npsn)}</td>
+      <td>${esc(d.prov)}</td>
+      <td class="num">${d.jumlah}</td>
+      <td class="num">${d.batal || '—'}</td>
+      <td class="num">${d.baru || '—'}</td>
+      <td class="num"><b>${d.aktif}</b></td>
+      <td><span class="pill ${d.status==='SUDAH'?'ok':'no'}">
+        ${d.status === 'SUDAH' ? 'Sudah' : 'Belum'}</span></td>
+      <td class="ts">${esc(d.timestamp) || '—'}</td>
+    </tr>`).join('')
+    : `<tr><td colspan="10" style="text-align:center;padding:32px" class="mut">
+         Tidak ada data yang cocok.</td></tr>`;
+
+  $('footer').textContent =
+    `Menampilkan ${v.length} dari ${data.length} SMK.`;
+}
+
+/* ====== UNDUH ====== */
+$('btnUnduh').onclick = async () => {
+  const b = $('btnUnduh');
+  b.disabled = true; b.textContent = 'Menyiapkan…';
+  try {
+    const r = await api('adminUnduh');
+    pesan(`Berkas siap: <b>${esc(r.nama)}</b> (${r.baris.toLocaleString('id')} baris). ` +
+          `<a href="${esc(r.urlAlt)}" target="_blank" rel="noopener">Unduh sekarang</a>`,
+          'ok', 0);
+    window.open(r.urlAlt, '_blank');
+  } catch (e) {
+    pesan('Gagal membuat berkas: ' + esc(e.message), 'err', 0);
+  } finally {
+    b.disabled = false; b.textContent = 'Unduh XLSX';
+  }
+};
+</script>
+</body>
+</html>

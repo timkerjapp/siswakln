@@ -37,6 +37,13 @@ button.ghost{background:#fff;color:var(--pri);border:1px solid var(--pri)}
 button.sm{padding:5px 11px;font-size:12.5px}
 button.danger{background:var(--bad)}
 
+.flag{font-size:12px;padding:5px 8px;border-radius:6px;font-weight:600;
+  width:100%;white-space:nowrap;cursor:pointer;border:1px solid var(--line)}
+.flag-kosong{background:#f1f5f9;color:#64748b}
+.flag-sudah{background:#dcfce7;color:var(--ok);border-color:#bbf7d0}
+.flag-belum{background:#fef3c7;color:var(--warn);border-color:#fde68a}
+.flag:disabled{opacity:.4;cursor:not-allowed}
+
 .info{background:var(--pri-l);border-left:3px solid var(--pri);
   padding:14px 16px;border-radius:0 6px 6px 0;margin-bottom:18px}
 .info b{display:block;font-size:16px;margin-bottom:2px}
@@ -137,6 +144,7 @@ td select{padding:6px 8px;font-size:13px}
           <th style="width:140px">Status</th>
           <th style="width:190px">Konsentrasi Keahlian</th>
           <th style="width:150px">Negara Tujuan</th>
+          <th style="width:132px">Flagging</th>
           <th style="width:44px"></th>
         </tr>
       </thead>
@@ -157,7 +165,7 @@ td select{padding:6px 8px;font-size:13px}
 
 <script>
 /* ====== KONFIGURASI ====== */
-const API = 'https://script.google.com/macros/s/AKfycbzobGnOpK6wZZdsYOfl48nGlnEGCj7Bt5qwij_XQsBk1N7UC9qvaAWu58X3nP8Zv7Mp/exec';
+const API = 'GANTI_DENGAN_URL_WEB_APP_ANDA';
 
 /* ====== STATE ====== */
 let daftarSmk = [], npsn = '', siswa = [], baru = [];
@@ -166,6 +174,16 @@ let daftarSmk = [], npsn = '', siswa = [], baru = [];
 const $ = id => document.getElementById(id);
 const esc = s => String(s??'').replace(/[&<>"']/g, c =>
   ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* siklus 3 kondisi Flagging Dapodik */
+const SIKLUS_FLAG = ['Belum Dikonfirmasi', 'Sudah', 'Belum'];
+function putarFlag(v) {
+  const i = SIKLUS_FLAG.indexOf(v);
+  return SIKLUS_FLAG[(i + 1) % SIKLUS_FLAG.length];  // -1 -> 0; siklus Belum Dikonfirmasi->Sudah->Belum
+}
+function flagKelas(v) {
+  return v === 'Sudah' ? 'sudah' : v === 'Belum' ? 'belum' : 'kosong';
+}
 
 async function api(action, payload = {}) {
   const r = await fetch(API, {
@@ -288,6 +306,8 @@ function render() {
                  value="${esc(s.konsentrasi)}" ${batal?'disabled':''}></td>
       <td><input type="text" class="neg" list="dlNeg" placeholder="Ketik…"
                  value="${esc(s.negara)}" ${batal?'disabled':''}></td>
+      <td><button type="button" class="flag flag-${flagKelas(s.flagging)}"
+                  ${batal?'disabled':''}>${esc(s.flagging||'Belum Dikonfirmasi')}</button></td>
       <td></td>`;
 
     tr.querySelector('.st').onchange = e => {
@@ -298,6 +318,12 @@ function render() {
     tr.querySelector('.koreksi').oninput = e => s.namaKoreksi = e.target.value;
     tr.querySelector('.kon').oninput = e => { s.konsentrasi = e.target.value; isiSaran(); };
     tr.querySelector('.neg').oninput = e => { s.negara = e.target.value; isiSaran(); };
+    tr.querySelector('.flag').onclick = e => {
+      s.flagging = putarFlag(s.flagging);
+      const b = e.target;
+      b.textContent = s.flagging;
+      b.className = 'flag flag-' + flagKelas(s.flagging);
+    };
 
     tb.appendChild(tr);
   });
@@ -317,12 +343,18 @@ function render() {
                  value="${esc(s.konsentrasi)}"></td>
       <td><input type="text" class="neg" list="dlNeg" placeholder="Ketik…"
                  value="${esc(s.negara)}"></td>
+      <td><button type="button" class="flag flag-${flagKelas(s.flagging)}">${esc(s.flagging||'Belum Dikonfirmasi')}</button></td>
       <td><button class="sm danger" title="Hapus">×</button></td>`;
 
     tr.querySelector('.bnama').oninput = e => s.nama = e.target.value;
     tr.querySelector('.bnisn').oninput = e => s.nisn = e.target.value.replace(/\D/g,'');
     tr.querySelector('.kon').oninput   = e => { s.konsentrasi = e.target.value; isiSaran(); };
     tr.querySelector('.neg').oninput   = e => { s.negara = e.target.value; isiSaran(); };
+    tr.querySelector('.flag').onclick  = e => {
+      s.flagging = putarFlag(s.flagging);
+      e.target.textContent = s.flagging;
+      e.target.className = 'flag flag-' + flagKelas(s.flagging);
+    };
     tr.querySelector('button').onclick = () => {
       if (confirm('Hapus baris siswa baru ini?')) { baru.splice(i,1); render(); }
     };
@@ -366,7 +398,7 @@ function hitung() {
 
 /* ====== TAMBAH SISWA ====== */
 $('btnTambah').onclick = () => {
-  baru.push({ nama:'', nisn:'', konsentrasi:'', negara:'' });
+  baru.push({ nama:'', nisn:'', konsentrasi:'', negara:'', flagging:'Belum Dikonfirmasi' });
   render();
   const rows = $('tbody').querySelectorAll('tr.baru');
   rows[rows.length-1].querySelector('.bnama').focus();

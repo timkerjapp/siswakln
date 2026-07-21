@@ -355,7 +355,7 @@ function render() {
       e.target.textContent = s.flagging;
       e.target.className = 'flag flag-' + flagKelas(s.flagging);
     };
-    tr.querySelector('button').onclick = () => {
+    tr.querySelector('.danger').onclick = () => {
       if (confirm('Hapus baris siswa baru ini?')) { baru.splice(i,1); render(); }
     };
 

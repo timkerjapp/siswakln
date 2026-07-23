@@ -294,11 +294,17 @@ function render() {
                placeholder="Tulis nama yang benar"
                value="${esc(s.namaKoreksi)}" style="margin-top:5px">
       </td>
-      <td class="nisn">${esc(s.nisn)}</td>
+      <td class="nisn">
+        ${esc(s.nisn)}
+        <input type="text" class="nisnKoreksi ${s.status==='NISN Salah'?'':'hide'}"
+               placeholder="NISN yang benar (10 digit)" maxlength="10" inputmode="numeric"
+               value="${esc(s.nisnKoreksi)}" style="margin-top:5px">
+      </td>
       <td>
         <select class="st">
           <option value="OK"          ${s.status==='OK'?'selected':''}>Data Benar</option>
           <option value="Nama Salah"  ${s.status==='Nama Salah'?'selected':''}>Nama Salah</option>
+          <option value="NISN Salah"  ${s.status==='NISN Salah'?'selected':''}>NISN Salah</option>
           <option value="Batal Ikut"  ${batal?'selected':''}>Batal Ikut</option>
         </select>
       </td>
@@ -316,6 +322,7 @@ function render() {
       render();
     };
     tr.querySelector('.koreksi').oninput = e => s.namaKoreksi = e.target.value;
+    tr.querySelector('.nisnKoreksi').oninput = e => s.nisnKoreksi = e.target.value.replace(/\D/g,'');
     tr.querySelector('.kon').oninput = e => { s.konsentrasi = e.target.value; isiSaran(); };
     tr.querySelector('.neg').oninput = e => { s.negara = e.target.value; isiSaran(); };
     tr.querySelector('.flag').onclick = e => {
@@ -370,6 +377,8 @@ function simpanBaris(tr, s) {
   const k = tr.querySelector('.kon'), n = tr.querySelector('.neg');
   if (k) s.konsentrasi = k.value;
   if (n) s.negara = n.value;
+  const nk = tr.querySelector('.nisnKoreksi');
+  if (nk) s.nisnKoreksi = nk.value;
   const c = tr.querySelector('.koreksi');
   if (c) s.namaKoreksi = c.value;
 }
@@ -411,6 +420,16 @@ $('btnSimpan').onclick = async () => {
     if (s.status === 'Batal Ikut') continue;
     if (s.status === 'Nama Salah' && !s.namaKoreksi.trim())
       return pesan(`Nama koreksi belum diisi untuk: ${s.nama}`, 'err');
+    if (s.status === 'NISN Salah') {
+      if (!/^\d{10}$/.test(s.nisnKoreksi || ''))
+        return pesan(`NISN yang benar harus 10 digit angka: ${s.nama}`, 'err');
+      if (s.nisnKoreksi === s.nisn)
+        return pesan(`NISN koreksi sama dengan NISN lama: ${s.nama}`, 'err');
+      const bentrok = siswa.some(x => x !== s && x.status !== 'Batal Ikut' &&
+        (x.status === 'NISN Salah' ? x.nisnKoreksi : x.nisn) === s.nisnKoreksi)
+        || baru.some(x => x.nisn === s.nisnKoreksi);
+      if (bentrok) return pesan(`NISN koreksi bentrok dengan siswa lain: ${s.nama}`, 'err');
+    }
     if (!s.konsentrasi.trim()) return pesan(`Konsentrasi Keahlian belum diisi: ${s.nama}`, 'err');
     if (!s.negara.trim())      return pesan(`Negara Tujuan belum diisi: ${s.nama}`, 'err');
   }

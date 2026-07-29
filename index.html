@@ -95,6 +95,7 @@ td select{padding:6px 8px;font-size:13px}
   th,td{padding:6px 5px}
 }
 </style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 </head>
 <body>
 <div class="wrap">
@@ -131,6 +132,7 @@ td select{padding:6px 8px;font-size:13px}
     <span class="mut" id="iHitung">—</span>
     <span class="grow"></span>
     <button class="ghost sm" id="btnTambah">+ Tambah Siswa</button>
+    <button class="ghost sm" id="btnUnduhSendiri">Unduh Hasil Isian</button>
     <button class="ghost sm" id="btnGanti">Ganti Sekolah</button>
   </div>
 
@@ -462,6 +464,54 @@ $('btnSimpan').onclick = async () => {
   } finally {
     btn.disabled = false; btn.textContent = 'Simpan Data';
   }
+};
+
+/* ====== UNDUH HASIL ISIAN SENDIRI (client-side, tanpa backend) ====== */
+$('btnUnduhSendiri').onclick = () => {
+  if (!npsn) return;
+
+  const header = ['No','Nama Siswa','NISN','Status','NISN Koreksi',
+                   'Nama Koreksi','Konsentrasi Keahlian','Negara Tujuan','Flagging'];
+  const data = [header];
+  let no = 0;
+
+  siswa.forEach(s => {
+    const aktif = s.status !== 'Batal Ikut';
+    if (aktif) no++;
+    data.push([
+      aktif ? no : '',
+      s.nama,
+      s.nisn,
+      s.status,
+      s.status === 'NISN Salah' ? (s.nisnKoreksi || '') : '',
+      s.status === 'Nama Salah' ? (s.namaKoreksi || '') : '',
+      s.konsentrasi,
+      s.negara,
+      s.flagging || 'Belum Dikonfirmasi'
+    ]);
+  });
+
+  baru.forEach(s => {
+    no++;
+    data.push([no, s.nama, s.nisn, 'Siswa Baru', '', '', s.konsentrasi, s.negara,
+               s.flagging || 'Belum Dikonfirmasi']);
+  });
+
+  const ws = XLSX.utils.aoa_to_sheet(data);
+  ws['!cols'] = [{wch:4},{wch:28},{wch:14},{wch:14},{wch:14},{wch:22},{wch:22},{wch:16},{wch:16}];
+  // paksa kolom NISN & NISN Koreksi jadi teks, biar nol depan tidak hilang
+  for (let r = 1; r < data.length; r++) {
+    ['C','E'].forEach(col => {
+      const cell = ws[col + (r+1)];
+      if (cell && cell.v !== '') cell.t = 's';
+    });
+  }
+
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Hasil Isian');
+
+  const namaFile = `Isian_${$('iNama').textContent.replace(/[^a-zA-Z0-9]+/g,'_')}_${npsn}.xlsx`;
+  XLSX.writeFile(wb, namaFile);
 };
 
 window.onbeforeunload = () =>
